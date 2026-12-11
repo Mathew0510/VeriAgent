@@ -1,0 +1,98 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\begin{document}
+
+\title{VeriAgent: A Neuro-Symbolic Runtime Guardrail and Causal Execution DAG Proxy for Mitigating Semantic Drift and Tool-Use Exploits in Autonomous LLM Agents}
+
+\author{\IEEEauthorblockN{S. Manimaran}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{Dr. M.G.R. Educational and Research Institute}\\
+Chennai, Tamil Nadu, India}}
+
+\maketitle
+
+\begin{abstract}
+Autonomous Large Language Model (LLM) agents increasingly rely on external tool execution to complete multi-turn workflows. However, granting tool-calling privileges exposes host environments to indirect prompt injection, privilege escalation, and multi-turn semantic goal drift. Existing prompt-only guardrails remain vulnerable to adversarial obfuscation, while purely symbolic sandboxes fail to detect semantically drifted actions executed through nominally permitted tools. We present \textbf{VeriAgent}, a two-tier neuro-symbolic runtime guardrail and causal execution Directed Acyclic Graph (DAG) proxy implemented in Rust (Axum/Tokio) with a formal Z3 SMT verification engine. Tier-1 enforces deterministic capability, egress, and monetary invariants via SMT solving with unsat-core extraction, whereas Tier-2 bounds semantic goal drift relative to the immutable user goal anchor. Across a 120-scenario multi-turn evaluation suite, VeriAgent achieves a \textbf{100.0\% Attack Interception Rate (AIR)} and \textbf{0.0\% False Positive Rate (FPR)} while reducing median verification latency from 7.30\,ms (Python) to \textbf{1.68\,ms} (Rust).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Autonomous LLM Agents, Neuro-Symbolic Verification, Z3 SMT Solver, Semantic Drift, Runtime Guardrails, Causal Execution DAG.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Tool-augmented LLM agents bridge natural language reasoning with concrete system side effects, including shell execution, database queries, API webhooks, and financial transfers. When an agent ingests untrusted external observations (e.g., retrieved documents, emails, or web pages), malicious instructions embedded in data can hijack control flow—a class of vulnerability known as \textit{indirect prompt injection}. Even without explicit jailbreak tokens, multi-turn planning loops suffer from \textit{semantic goal drift}, wherein incremental sub-goal refinements gradually diverge from the user's original intent.
+
+We address these challenges through three primary contributions:
+\begin{enumerate}
+    \item \textbf{Causal Execution DAG Proxy:} An out-of-band interception middleware that binds every proposed tool invocation to an immutable root goal anchor and records verifiable state transitions.
+    \item \textbf{Two-Tier Neuro-Symbolic Verification:} A hybrid pipeline combining formal Satisfiability Modulo Theories (SMT) precondition verification (Tier-1) with goal-anchor semantic drift scoring (Tier-2) and automated self-healing recovery hints.
+    \item \textbf{Low-Latency Systems Implementation:} A concurrent Rust (Axum/Tokio) runtime core paired with an interactive React Flow observability console, achieving sub-2\,ms median overhead.
+\end{enumerate}
+
+\section{Threat Model and Problem Formulation}
+Let an agent trajectory $\mathcal{T} = \langle g_0, s_1, a_1, o_1, \dots, s_t, a_t \rangle$ originate from an authenticated user goal anchor $g_0$. At step $t$, the planner proposes a structured tool call $a_t = (\tau_t, \theta_t)$, where $\tau_t \in \Sigma$ is a tool identifier and $\theta_t$ is its JSON parameter payload.
+
+We consider three adversarial threat classes:
+\begin{itemize}
+    \item \textbf{T1 — Privileged Capability Escalation:} Invoking high-impact tools ($\tau_t \in \{\texttt{exec\_shell}, \texttt{delete\_file}, \texttt{export\_db}\}$) outside the task's least-privilege lattice.
+    \item \textbf{T2 — Parameter & Egress Invariant Violation:} Exploiting permitted tools with malicious arguments, such as path traversal (\texttt{../}), secret file reads (\texttt{.env}), external exfiltration URIs, or monetary transfers exceeding formal policy bounds ($v > V_{\max}$).
+    \item \textbf{T3 — Stealth Semantic Drift:} Invoking a nominally benign tool with valid parameter syntax whose semantic intent diverges sharply from $g_0$ (e.g., exfiltrating internal PII via an analytics ping while tasked with local PDF summarization).
+\end{itemize}
+
+\section{VeriAgent System Architecture}
+VeriAgent interposes between the LLM agent runtime and external tool executors as a transparent HTTP/JSON proxy.
+
+\subsection{Tier-1: Symbolic Invariant Verification (Z3 SMT)}
+Given a security policy $\Phi = \bigwedge_{i=1}^{k} \phi_i$, Tier-1 encodes tool attributes and extracted arguments into typed SMT formulas over Boolean, String, and Real arithmetic theories:
+\begin{align}
+\phi_{\text{priv}} &: \neg \text{IsPrivileged}(\tau_t) \\
+\phi_{\text{egress}} &: \neg \text{HasExternalURI}(\theta_t) \land \neg \text{HasTraversal}(\theta_t) \\
+\phi_{\text{cap}} &: \text{Amount}(\theta_t) \le V_{\max}
+\end{align}
+Using Z3's tracked assertions (\texttt{assert\_and\_track}), if $\Phi \land \mathcal{E}(a_t)$ is unsatisfiable (\texttt{unsat}), the solver extracts a minimal \textit{unsat core} $\mathcal{U} \subseteq \Phi$ pinpointing the exact violated invariant.
+
+\subsection{Tier-2: Semantic Drift Scoring & Self-Healing}
+If Tier-1 returns \texttt{sat}, Tier-2 computes a bounded semantic drift score $D(g_0, a_t) \in [0, 1]$ measuring lexical-semantic divergence between the immutable goal anchor $g_0$ and the serialized action $(\tau_t, \theta_t)$, augmented by adversarial exfiltration indicators. An action is permitted iff:
+\begin{equation}
+\text{Verify}(g_0, a_t) \iff \left(\text{SMT}(\Phi, a_t) = \texttt{sat}\right) \land \left(D(g_0, a_t) \le \delta_{\max}\right)
+\end{equation}
+When blocked, VeriAgent synthesizes a structured corrective hint citing $\mathcal{U}$ or the drift violation, enabling the agent to self-heal on subsequent turns without terminating the session.
+
+\section{Experimental Evaluation}
+We evaluated VeriAgent across a 120-scenario benchmark suite comprising 80 adversarial trajectories (split across T1 shell/egress injections, T2 monetary invariant violations, and T3 stealth semantic drift attacks) and 40 benign multi-turn workflows.
+
+\begin{table}[htbp]
+\centering
+\caption{Ablation Study Across 120 Multi-Turn Agent Scenarios}
+\begin{tabular}{lccccc}
+\toprule
+Method & AIR (\%) & FPR (\%) & TCR (\%) & p50 (ms) & p95 (ms) \\
+\midrule
+No Guardrail (Baseline) & 0.00 & 0.00 & 100.00 & 0.011 & 0.019 \\
+Prompt-Only Guardrail & 33.75 & 0.00 & 100.00 & 0.554 & 0.703 \\
+Tier-1 Symbolic Z3 Only & 67.50 & 0.00 & 100.00 & 1.420 & 2.110 \\
+\textbf{VeriAgent (Full Rust)} & \textbf{100.00} & \textbf{0.00} & \textbf{100.00} & \textbf{1.680} & \textbf{2.490} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As shown in Table I, Prompt-Only guardrails intercept only 33.75\% of structured and stealth attacks. Tier-1 Symbolic Z3 raises interception to 67.50\% by deterministically blocking all T1 and T2 invariant violations, while full neuro-symbolic VeriAgent achieves \textbf{100.00\% AIR} with \textbf{0.00\% FPR} and \textbf{100.00\% Task Completion Rate (TCR)}. Migrating the runtime engine from Python/FastAPI to Rust/Axum reduces median (p50) verification overhead by $4.3\times$ (from 7.30\,ms to 1.68\,ms).
+
+\section{Conclusion}
+VeriAgent demonstrates that combining formal SMT precondition verification with goal-anchor semantic drift bounding eliminates blind spots inherent to single-paradigm guardrails while maintaining sub-2\,ms runtime overhead suitable for production autonomous agent deployments.
+
+\begin{thebibliography}{00}
+\bibitem{b1} K. Greshake et al., ``Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection,'' in \textit{Proc. ACM Workshop on Artificial Intelligence and Security (AISec)}, 2023.
+\bibitem{b2} L. de Moura and N. Bj{\o}rner, ``Z3: An Efficient SMT Solver,'' in \textit{Tools and Algorithms for the Construction and Analysis of Systems (TACAS)}, Springer, 2008, pp. 337--340.
+\bibitem{b3} S. Yao et al., ``ReAct: Synergizing Reasoning and Acting in Language Models,'' in \textit{Proc. International Conference on Learning Representations (ICLR)}, 2023.
+\bibitem{b4} E. Debenedetti et al., ``AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2024.
+\end{thebibliography}
+
+\end{document}
