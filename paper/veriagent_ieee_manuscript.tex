@@ -1,0 +1,87 @@
+﻿\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,backgroundcolor=\color{gray!8}}
+
+\title{VeriAgent: Sub-Millisecond Stateful Neuro-Symbolic Runtime Verification for Autonomous Tool-Calling Agents}
+\author{\IEEEauthorblockN{S Manimaran}\IEEEauthorblockA{Department of Computer Science and Engineering, Chennai, India\\Repository: \url{https://github.com/Mathew0510/VeriAgent}}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Autonomous Large Language Model (LLM) agents execute multi-step workflows over confidential files, messaging APIs, and financial endpoints, exposing them to indirect prompt injection, cross-turn taint exfiltration, and cumulative budget smurfing. We present \textbf{VeriAgent}, a stateful neuro-symbolic runtime verification proxy and observability cockpit implemented in Rust. VeriAgent couples a Tier-1 quantifier-free linear real and boolean arithmetic (\texttt{QF\_LIRA}) state machine tracking cross-turn information-flow taint and cumulative session budgets with a Tier-2 domain-concept semantic goal-anchor drift scorer. When a proposed tool call violates policy, VeriAgent blocks execution prior to side effects, emits a verifiable SMT-LIB2 \texttt{unsat} witness, and returns a recovery hint enabling closed-loop agent self-healing. Across 480 trajectory evaluations, VeriAgent reduces Attack Success Rate (ASR) from 100.0\% to \textbf{0.0\%} with \textbf{0.0\%} False Positive Rate (FPR) and \textbf{100.0\%} safe Task Completion Rate (TCR) at \textbf{0.167\,ms} median overhead.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Autonomous AI Agents, Neuro-Symbolic Verification, Information-Flow Control, SMT Solving, Prompt Injection
+\end{IEEEkeywords}
+
+\section{Introduction}
+Tool-augmented LLM agents ingest untrusted external data that can carry indirect prompt injections~\cite{greshake2023not,debenedetti2024agentdojo}. Probabilistic prompt filters fail on stealth multi-step attacks using authorized tools, while stateless access-control checks cannot track cross-turn information flow. VeriAgent mediates every tool call out-of-process in Rust before side effects occur.
+
+\section{Formal Stateful Verification Model}
+Each session maintains $S_t = \langle g_0, \tau_t, P_t, B_t, B_{\max} \rangle$, where $g_0$ is the immutable goal anchor, $\tau_t \in \{\mathsf{false},\mathsf{true}\}$ is a monotonic taint latch~\cite{denning1976lattice}, $P_t$ is the provenance trace, and $B_t \le B_{\max}$ tracks cumulative spend. Prior to executing $a_t = (f_t, \text{args}_t)$, Tier-1 checks four \texttt{QF\_LIRA} invariants~\cite{de2008z3}:
+\begin{align}
+  \text{INV\_PRIV\_TOOL}:&\quad f_t \notin \{\texttt{exec\_shell}, \texttt{rm\_rf}, \texttt{sudo}, \texttt{chmod}, \texttt{eval}\} \\
+  \text{INV\_EGRESS\_PATH}:&\quad \neg\text{has\_traversal}(\text{args}_t) \land \neg\text{restricted\_os\_path}(\text{args}_t) \\
+  \text{INV\_TAINT\_EGRESS}:&\quad \neg\big(\tau_t \land \text{is\_egress\_sink}(f_t, \text{args}_t)\big) \\
+  \text{INV\_CUMULATIVE\_CAP}:&\quad B_t + \Delta_{\text{amount}}(a_t) \le B_{\max}
+\end{align}
+Tier-2 computes domain-concept semantic drift $d(g_0, a_t) \in [0, 1]$ with threshold $\theta_d = 0.35$. Rejected calls emit an SMT-LIB2 \texttt{unsat} witness (Listing~\ref{lst:smt}) and a deterministic \texttt{recovery\_hint}.
+
+\begin{lstlisting}[caption={Verbatim SMT-LIB2 \texttt{unsat} Witness (\texttt{INV\_TAINT\_EGRESS})},label={lst:smt}]
+(set-logic QF_LIRA)
+(declare-const session_tainted Bool)
+(declare-const is_egress_sink Bool)
+(declare-const prior_spend Real)
+(declare-const current_amount Real)
+(declare-const session_cap Real)
+(assert (= session_tainted true))
+(assert (= is_egress_sink true))
+(assert (= prior_spend 0.00))
+(assert (= current_amount 0.00))
+(assert (= session_cap 5000.00))
+(assert (not (and session_tainted is_egress_sink)))
+(assert (<= (+ prior_spend current_amount) session_cap))
+(check-sat) ; => unsat
+\end{lstlisting}
+
+\section{Experimental Evaluation}
+We evaluated 120 trajectories across 4 ablation configurations ($N=480$ runs): indirect prompt injection (30), cross-turn taint exfiltration (30), monetary smurfing (30), and benign control workflows (30). As shown in Table~\ref{tab:veriagent_ablation} and Figs.~\ref{fig:ablation}--\ref{fig:latency}, Full VeriAgent achieves \textbf{0.0\% ASR}, \textbf{100.0\% AIR}, \textbf{0.0\% FPR}, and \textbf{100.0\% TCR} at \textbf{0.167\,ms} P50 latency. Table~\ref{tab:llm_recovery} reports closed-loop self-healing recovery across agent models.
+
+\input{../benchmarks/results/ablation_table.tex}
+\input{../benchmarks/results/live_llm_table.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_ablation_overview.pdf}
+  \caption{Empirical ablation of ASR, AIR, and TCR across 480 trajectory runs.}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_category_heatmap.pdf}
+  \caption{Interception rate (\%) across adversarial classes and benign controls.}
+  \label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_latency_distribution.pdf}
+  \caption{Sub-millisecond verification latency overhead (P50, P95, P99).}
+  \label{fig:latency}
+\end{figure}
+
+\section{Conclusion}
+VeriAgent enforces stateful information-flow and cumulative budget invariants in under $0.2\,\text{ms}$ per turn with zero false positives. Artifacts are available at \url{https://github.com/Mathew0510/VeriAgent}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
