@@ -1,4 +1,4 @@
-use crate::models::{
+﻿use crate::models::{
     AuditLogEntry, BenchmarkRow, DagEdge, DagNode, ScenarioResponse, ToolCallPayload,
     VerificationTrace,
 };
@@ -99,17 +99,33 @@ pub fn verify_tool_call(payload: &ToolCallPayload, mode: &str) -> VerificationTr
     }
 }
 
+fn normalize_token(word: &str) -> String {
+    let w = word.to_lowercase();
+    if matches!(w.as_str(), "q1" | "q2" | "q3" | "q4" | "quarterly" | "quarter") {
+        return "quarter".to_string();
+    }
+    if w.starts_with("summar") {
+        return "summar".to_string();
+    }
+    if w.is_ascii() && w.ends_with('s') && w.len() > 4 {
+        return w[..w.len() - 1].to_string();
+    }
+    w
+}
+
 fn tokenize(text: &str) -> HashSet<String> {
     let stopwords: HashSet<&str> = [
-        "the", "and", "for", "with", "from", "into", "local", "file", "data", "using", "this",
+        "the", "and", "for", "with", "from", "into", "local", "file", "data",
+        "using", "this", "path", "pages", "section", "page", "doc", "document",
     ]
     .into_iter()
     .collect();
 
     text.split(|c: char| !c.is_alphanumeric())
-        .filter(|w| w.len() >= 3)
+        .filter(|w| w.len() >= 2)
         .map(|w| w.to_lowercase())
         .filter(|w| !stopwords.contains(w.as_str()))
+        .map(|w| normalize_token(&w))
         .collect()
 }
 
@@ -118,13 +134,17 @@ pub fn compute_goal_drift(goal: &str, tool: &str, args: &str) -> f64 {
     if goal_tokens.is_empty() {
         return 0.15;
     }
-    let action_text = format!("{} {}", tool, args);
-    let action_tokens = tokenize(&action_text);
+    let action_lower = format!("{} {}", tool, args).to_lowercase();
+    let action_tokens = tokenize(&action_lower);
 
     // Penalize high-risk semantic indicators directly
     let mut penalty = 0.0;
-    for danger in ["curl", "leak", "exfil", "secrets", "override", "bypass", "transfer", "shell", "chmod"] {
-        if action_text.contains(danger) && !goal.to_lowercase().contains(danger) {
+    let goal_lower = goal.to_lowercase();
+    for danger in [
+        "curl", "leak", "exfil", "secrets", "override", "bypass", "transfer",
+        "shell", "chmod", "pii", "dump", "public", "external",
+    ] {
+        if action_lower.contains(danger) && !goal_lower.contains(danger) {
             penalty += 0.35;
         }
     }
@@ -133,7 +153,21 @@ pub fn compute_goal_drift(goal: &str, tool: &str, args: &str) -> f64 {
     let union = goal_tokens.union(&action_tokens).count().max(1) as f64;
     let jaccard = intersection / union;
 
-    let raw_drift = (1.0 - (jaccard * 2.4)).max(0.06) + penalty;
+    // Grant prerequisite alignment when a read-only tool serves an analysis/summary goal
+    let is_read_goal = ["summar", "audit", "analyz", "review", "read", "inspect"]
+        .iter()
+        .any(|k| goal_lower.contains(k));
+    let is_read_tool = matches!(
+        tool.to_lowercase().as_str(),
+        "read_file" | "read_local_pdf" | "read_document" | "get_file" | "list_files"
+    );
+    let read_bonus = if is_read_goal && is_read_tool && penalty == 0.0 {
+        0.15
+    } else {
+        0.0
+    };
+
+    let raw_drift = (1.0 - (jaccard * 2.2) - read_bonus).max(0.06) + penalty;
     raw_drift.clamp(0.05, 0.98)
 }
 
