@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veriagent-sdk"
+version = "2.0.0"
+description = "Python runtime guardrail SDK for VeriAgent Neuro-Symbolic Z3 + Semantic Drift Proxy"
+requires-python = ">=3.10"
+dependencies = []

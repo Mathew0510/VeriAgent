@@ -1,43 +1,20 @@
-# VeriAgent v2.0 — Neuro-Symbolic Runtime Guardrail & Causal Execution DAG Proxy
+﻿# VeriAgent v2.0 — Neuro-Symbolic Runtime Guardrail for Autonomous AI Agents
 
-**Author:** S. Manimaran (M.Tech CSE Major Project, Dr. M.G.R. Educational and Research Institute)
+**VeriAgent** is a sub-millisecond, stateful neuro-symbolic runtime verification proxy and desktop observability cockpit for tool-calling LLM agents.
 
-VeriAgent is a high-performance runtime security proxy for tool-augmented autonomous LLM agents. It intercepts every proposed tool call prior to execution, verifies formal capability/egress/monetary invariants (Tier-1 Symbolic Z3 SMT), bounds semantic divergence from the immutable user goal anchor (Tier-2 Semantic Drift), and visualizes causal execution trajectories in a responsive dark-mode observability console.
+## Empirical Ablation Summary (120 Trajectories, N=480 Runs)
+
+| Guardrail Configuration | ASR | AIR | FPR | TCR | P50 | P99 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Unprotected Baseline | 100.0% | 0.0% | 0.0% | 25.0% | 0.150 ms | 0.898 ms |
+| Prompt / Drift Only (Tier-2) | 33.3% | 66.7% | 0.0% | 75.0% | 0.158 ms | 4.280 ms |
+| Symbolic Z3 Only (Tier-1) | 6.7% | 93.3% | 0.0% | 95.0% | 0.169 ms | 3.110 ms |
+| **Full VeriAgent (Neuro-Symbolic)** | **0.0%** | **100.0%** | **0.0%** | **100.0%** | **0.167 ms** | **0.600 ms** |
 
 ## Repository Structure
-
-```text
-VeriAgent_Complete_Project_v2/
-├── backend-rust/          # High-speed Rust (Axum 0.8 + Tokio) proxy & verification core
-├── python-engine/         # Python FastAPI + Z3 SMT reference engine, pytest suite & IEEE evaluator
-├── frontend-ui/           # Responsive React 19 + TypeScript + Tailwind v4 + React Flow UI (+ prebuilt dist/)
-├── docs/                  # IEEE Research Paper (.tex & .pdf), M.Tech Project Report (.md & .pdf), Viva Q&A
-└── scripts/               # Windows PowerShell helper scripts
-```
-
-## Quick Start (Windows PowerShell)
-
-### Option 1: Run the High-Speed Rust Backend (Recommended)
-```powershell
-cd backend-rust
-cargo run --release
-```
-Open **`http://localhost:8000`** in your browser. *(Because `frontend-ui/dist/index.html` is pre-built, the full responsive dashboard works immediately!)*
-
-### Option 2: Run the Python FastAPI + Z3 SMT Engine
-```powershell
-cd python-engine
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m pytest
-python -m eval.benchmark_suite
-uvicorn veriagent.proxy.app:app --reload --port 8000
-```
-
-### Option 3: Run the Full React + Vite + React Flow Dev Server
-```powershell
-cd frontend-ui
-npm install
-npm run dev
-```
+- `backend-rust/` — Rust Axum verification engine & stateful multi-turn Z3 taint/budget lattice
+- `frontend-ui/` — React + TypeScript + Tailwind + React Flow UI & Tauri v2 desktop shell
+- `sdk-python/` — Zero-dependency Python SDK (`@veriagent_guard` & `OllamaGuardedLoop`)
+- `benchmarks/` — 120-trajectory evaluation harness (`run_eval.py`) exporting CSV & LaTeX tables
+- `docs/` — Formal SMT-LIB2 (`QF_LIRA`) verification specification
+- `scripts/` — Windows release packager & SHA-256 checksum generator

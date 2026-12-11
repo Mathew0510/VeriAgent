@@ -1,6 +1,8 @@
-﻿backend-rust/target/
-frontend-ui/node_modules/
-frontend-ui/dist/
-**/.venv/
-**/__pycache__/
+target/
+cargo-target/
+release-artifacts/
+node_modules/
+dist/
+__pycache__/
 *.pyc
+.DS_Store

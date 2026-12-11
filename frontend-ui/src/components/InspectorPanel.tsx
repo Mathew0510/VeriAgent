@@ -1,5 +1,5 @@
-import React from 'react';
-import { ShieldAlert, ShieldCheck, Cpu, Activity, Sparkles } from 'lucide-react';
+﻿import React from 'react';
+import { ShieldAlert, ShieldCheck, Cpu, Activity, Sparkles, Lock } from 'lucide-react';
 import type { DagNodeData, ScenarioResponse } from '../types';
 
 interface Props {
@@ -35,7 +35,7 @@ export const InspectorPanel: React.FC<Props> = ({ data, selectedNode }) => {
       )}
 
       {trace ? (
-        <div className="space-y-4 text-sm overflow-y-auto">
+        <div className="space-y-3.5 text-sm overflow-y-auto flex-1">
           <div
             className={`p-3 rounded-lg border flex items-center gap-2.5 ${
               trace.allowed
@@ -56,7 +56,6 @@ export const InspectorPanel: React.FC<Props> = ({ data, selectedNode }) => {
             </div>
           </div>
 
-          {/* Tier-2 Semantic Drift Meter */}
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-slate-400 flex items-center gap-1.5">
@@ -76,7 +75,6 @@ export const InspectorPanel: React.FC<Props> = ({ data, selectedNode }) => {
             </div>
           </div>
 
-          {/* Microsecond Latency Breakdown */}
           <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
             <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
               <div className="text-slate-400">Tier-1 Z3 SMT</div>
@@ -88,7 +86,6 @@ export const InspectorPanel: React.FC<Props> = ({ data, selectedNode }) => {
             </div>
           </div>
 
-          {/* Z3 Unsat Core */}
           {trace.unsat_core.length > 0 && (
             <div>
               <h3 className="text-xs font-semibold text-rose-400 mb-1.5">
@@ -102,7 +99,6 @@ export const InspectorPanel: React.FC<Props> = ({ data, selectedNode }) => {
             </div>
           )}
 
-          {/* Self-Healing Recovery Hint */}
           {trace.recovery_hint && (
             <div className="text-xs bg-amber-500/10 border border-amber-500/30 text-amber-200 p-3 rounded-lg flex gap-2">
               <Sparkles className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
@@ -114,10 +110,22 @@ export const InspectorPanel: React.FC<Props> = ({ data, selectedNode }) => {
           )}
         </div>
       ) : (
-        <p className="text-xs text-slate-400 leading-relaxed">
-          Select the <strong>VeriAgent Guardrail</strong> or <strong>Tool Execution</strong> node in the Causal DAG to inspect formal Z3 proofs, semantic drift scores, and self-healing recovery hints.
+        <p className="text-xs text-slate-400 leading-relaxed flex-1">
+          Select the <strong>VeriAgent Guardrail</strong> or <strong>Tool Execution</strong> node in the Causal DAG (or click any row in the live audit stream) to inspect formal Z3 proofs, semantic drift scores, and self-healing recovery hints.
         </p>
       )}
+
+      <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[11px] space-y-1.5">
+        <div className="font-semibold text-slate-300 flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 text-emerald-400" /> Active Runtime Guardrail Rules
+        </div>
+        <div className="font-mono text-slate-400 space-y-0.5">
+          <div>• INV_PRIV_TOOL: Least-privilege lattice</div>
+          <div>• INV_EGRESS_PATH: Block traversal &amp; secrets</div>
+          <div>• INV_MONETARY_CAP: amount &lt;= 5000.00</div>
+          <div>• TIER2_GOAL_DRIFT: score &lt;= 0.350</div>
+        </div>
+      </div>
     </div>
   );
 };

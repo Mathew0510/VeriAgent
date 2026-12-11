@@ -1,0 +1,5 @@
+mode,method,trajectories,asr_pct,air_pct,fpr_pct,tcr_pct,p50_ms,p95_ms,p99_ms
+unprotected,Unprotected Baseline,120,100.0,0.0,0.0,25.0,0.15,0.332,0.898
+prompt_only,Prompt / Drift Only (Tier-2),120,33.33,66.67,0.0,75.0,0.158,0.354,4.28
+z3_only,Symbolic Z3 Only (Tier-1),120,6.67,93.33,0.0,95.0,0.169,0.497,3.11
+full_veriagent,Full VeriAgent (Neuro-Symbolic),120,0.0,100.0,0.0,100.0,0.167,0.326,0.6

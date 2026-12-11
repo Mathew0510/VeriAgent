@@ -1,9 +1,11 @@
-import React from 'react';
+﻿import React, { useEffect, useRef } from 'react';
 import {
   ReactFlow,
+  ReactFlowProvider,
   Background,
   Controls,
   MiniMap,
+  useReactFlow,
   type Node,
   type Edge,
 } from '@xyflow/react';
@@ -16,7 +18,24 @@ interface Props {
   onSelectNode: (node: DagNodeData) => void;
 }
 
-export const DagCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode }) => {
+const InnerCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { fitView } = useReactFlow();
+
+  useEffect(() => {
+    const timer = setTimeout(() => fitView({ padding: 0.22, duration: 220 }), 40);
+    return () => clearTimeout(timer);
+  }, [data, fitView]);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver(() => {
+      fitView({ padding: 0.22, duration: 150 });
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [fitView]);
+
   const nodes: Node[] = (data?.nodes ?? []).map((n, idx) => {
     const isSelected = n.id === selectedNodeId;
     const borderColor =
@@ -26,7 +45,7 @@ export const DagCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode 
 
     return {
       id: n.id,
-      position: { x: 70 + (idx % 2) * 55, y: 30 + idx * 125 },
+      position: { x: 60 + (idx % 2) * 50, y: 24 + idx * 120 },
       data: { label: n.label, raw: n },
       style: {
         background: bgColor,
@@ -37,7 +56,7 @@ export const DagCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode 
         padding: '12px 16px',
         fontWeight: 600,
         fontSize: '13px',
-        width: 270,
+        width: 280,
         cursor: 'pointer',
       },
     };
@@ -52,11 +71,18 @@ export const DagCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode 
   }));
 
   return (
-    <div className="relative h-full w-full min-h-[470px]">
+    <div ref={containerRef} className="relative h-full w-full min-h-[430px] sm:min-h-[470px]">
       {data && (
-        <div className="absolute top-3 left-3 z-10 bg-slate-950/90 border border-slate-800 rounded-lg px-3 py-2 text-xs max-w-[85%]">
-          <div className="text-slate-400">Active Trajectory</div>
-          <div className="font-semibold text-slate-100 truncate">{data.title}</div>
+        <div className="absolute top-3 left-3 z-10 bg-slate-950/90 border border-slate-800 rounded-lg px-3 py-2 text-xs max-w-[88%] flex items-center gap-2.5">
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              data.intercepted ? 'bg-rose-500' : 'bg-emerald-400'
+            }`}
+          />
+          <div className="min-w-0">
+            <div className="text-slate-400 text-[11px]">Active Trajectory • {data.mode}</div>
+            <div className="font-semibold text-slate-100 truncate">{data.title}</div>
+          </div>
         </div>
       )}
       <ReactFlow
@@ -67,8 +93,14 @@ export const DagCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode 
       >
         <Background color="#1e293b" gap={20} />
         <Controls />
-        <MiniMap className="!bg-slate-950 !border-slate-800" nodeColor="#38bdf8" />
+        <MiniMap className="!bg-slate-950 !border-slate-800 hidden sm:block" nodeColor="#38bdf8" />
       </ReactFlow>
     </div>
   );
 };
+
+export const DagCanvas: React.FC<Props> = (props) => (
+  <ReactFlowProvider>
+    <InnerCanvas {...props} />
+  </ReactFlowProvider>
+);

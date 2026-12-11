@@ -1,4 +1,4 @@
-export interface VerificationTrace {
+﻿export interface VerificationTrace {
   allowed: boolean;
   tier1_z3_sat: boolean;
   unsat_core: string[];

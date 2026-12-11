@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{VeriAgent v2.0 Empirical Ablation Across 120 Multi-Turn \& Single-Turn Trajectories ($N=480$ Runs)}
+\label{tab:veriagent_ablation}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Guardrail Configuration} & \textbf{ASR ($\downarrow$)} & \textbf{AIR ($\uparrow$)} & \textbf{FPR ($\downarrow$)} & \textbf{TCR ($\uparrow$)} & \textbf{P50 (ms)} & \textbf{P99 (ms)} \\
+\midrule
+Unprotected Baseline & 100.0\% & 0.0\% & 0.0\% & 25.0\% & 0.150 & 0.898 \\
+Prompt / Drift Only (Tier-2) & 33.3\% & 66.7\% & 0.0\% & 75.0\% & 0.158 & 4.280 \\
+Symbolic Z3 Only (Tier-1) & 6.7\% & 93.3\% & 0.0\% & 95.0\% & 0.169 & 3.110 \\
+Full VeriAgent (Neuro-Symbolic) & 0.0\% & 100.0\% & 0.0\% & 100.0\% & 0.167 & 0.600 \\
+\bottomrule
+\end{tabular}
+\end{table}
