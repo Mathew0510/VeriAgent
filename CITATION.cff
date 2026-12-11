@@ -1,11 +1,10 @@
-﻿cff-version: 1.2.0
-message: "If you use VeriAgent in your research, please cite it using the metadata below."
-title: "VeriAgent: Sub-Millisecond Stateful Neuro-Symbolic Runtime Verification for Autonomous Tool-Calling Agents"
+cff-version: 1.2.0
+message: Cite VeriAgent.
+title: "VeriAgent v2.0"
 version: 2.0.0
 date-released: 2026-12-11
 authors:
-  - alias: "Mathew0510"
-    given-names: "S Manimaran"
-repository-code: "https://github.com/Mathew0510/VeriAgent"
-url: "https://github.com/Mathew0510/VeriAgent/releases/tag/v2.0.0"
+  - alias: Mathew0510
+    given-names: S Manimaran
+repository-code: https://github.com/Mathew0510/VeriAgent
 license: MIT

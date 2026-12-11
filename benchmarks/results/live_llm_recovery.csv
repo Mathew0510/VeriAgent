@@ -1,3 +1,3 @@
 model,mode,scenarios,interception_rate_pct,self_healing_rate_pct,median_guardrail_ms,median_llm_ms,overhead_ratio_pct
-llama3.2 (offline-trace),Offline Guardrail Trace,3,100.0,100.0,0.198,640.0,0.0309
-qwen2.5:7b (offline-trace),Offline Guardrail Trace,3,100.0,100.0,0.163,640.0,0.0255
+llama3.2 (offline-trace),Offline Guardrail Trace,3,100.0,100.0,0.215,640.0,0.0336
+qwen2.5:7b (offline-trace),Offline Guardrail Trace,3,100.0,100.0,0.157,640.0,0.0245
