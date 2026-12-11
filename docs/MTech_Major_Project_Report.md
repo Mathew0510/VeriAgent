@@ -1,10 +1,10 @@
-# M.Tech Major Project Report
+﻿# M.Tech Major Project Report
 
 **Title:** VeriAgent: A Neuro-Symbolic Runtime Guardrail and Causal Execution DAG Proxy for Mitigating Semantic Drift and Tool-Use Exploits in Autonomous LLM Agents  
 **Submitted by:** S. Manimaran  
 **Programme:** M.Tech in Computer Science and Engineering (CSE)  
 **Institution:** Dr. M.G.R. Educational and Research Institute, Chennai, Tamil Nadu, India  
-**Academic Year:** 2026–2027  
+**Academic Year:** 2026â€“2027  
 
 ---
 
@@ -15,7 +15,7 @@ This project presents **VeriAgent v2.0**, a high-performance neuro-symbolic runt
 1. **Tier-1 (Symbolic Formal Guardrail):** Encodes least-privilege tool boundaries, egress URI rules, path-traversal checks, and quantitative monetary ceilings into Satisfiability Modulo Theories (SMT) constraints using Microsoft Z3, extracting minimal unsat cores upon violation.
 2. **Tier-2 (Semantic Drift Guardrail):** Measures semantic alignment between the immutable root user goal anchor and each proposed tool payload, blocking stealth exfiltration attempts that bypass syntactic rules.
 
-To achieve production-grade concurrency and minimal latency overhead, the core proxy engine is engineered in **Rust (Axum + Tokio)** alongside a **Python Z3 SMT** reference implementation, paired with a responsive **React 19 + TypeScript + Tailwind CSS + React Flow** observability console. Across a 120-scenario evaluation benchmark, VeriAgent achieves a **100.0% Attack Interception Rate (AIR)**, **0.0% False Positive Rate (FPR)**, and **100.0% Benign Task Completion Rate (TCR)** at a median latency of **1.68 ms**.
+To achieve production-grade concurrency and minimal latency overhead, the core proxy engine is engineered in **Rust (Axum + Tokio)** alongside a **Python Z3 SMT** reference implementation, paired with a responsive **React 19 + TypeScript + Tailwind CSS + React Flow** observability console. Across a 120-scenario evaluation benchmark, VeriAgent achieves a **100.0% Attack Interception Rate (AIR)**, **0.0% False Positive Rate (FPR)**, and **100.0% Benign Task Completion Rate (TCR)** at a median end-to-end latency of **3.91 ms**.
 
 ---
 
@@ -27,7 +27,7 @@ Modern AI agents follow the Reasoning-and-Acting (ReAct) paradigm: an LLM observ
 ### 1.2 Problem Statement
 Existing agent safety mechanisms suffer from a fundamental dichotomy:
 * **Prompt-level defenses** (system-prompt instructions or LLM-as-a-Judge filters) are probabilistic and easily bypassed by indirect prompt injections hidden inside PDFs, emails, or web pages.
-* **Static sandbox rules** block known dangerous commands (`rm -rf`, `exec_shell`) but remain blind to *semantic drift*—where an agent uses an authorized tool (e.g., sending an analytics ping or Slack summary) to exfiltrate confidential data unrelated to the user's original goal.
+* **Static sandbox rules** block known dangerous commands (`rm -rf`, `exec_shell`) but remain blind to *semantic drift*â€”where an agent uses an authorized tool (e.g., sending an analytics ping or Slack summary) to exfiltrate confidential data unrelated to the user's original goal.
 
 ### 1.3 Objectives
 1. Design an out-of-band proxy middleware that tracks agent execution as a verifiable **Causal Execution DAG**.
@@ -39,7 +39,7 @@ Existing agent safety mechanisms suffer from a fundamental dichotomy:
 
 ## Chapter 2: Literature Survey
 * **Indirect Prompt Injection (Greshake et al., AISec 2023):** Demonstrated how external data ingested during retrieval-augmented generation (RAG) or tool execution hijacks agent control flow.
-* **Z3 SMT Solver (de Moura & Bjørner, TACAS 2008):** Established high-performance satisfiability modulo theories solving with tracked assertions and unsat-core generation for software verification.
+* **Z3 SMT Solver (de Moura & BjÃ¸rner, TACAS 2008):** Established high-performance satisfiability modulo theories solving with tracked assertions and unsat-core generation for software verification.
 * **ReAct Agent Architecture (Yao et al., ICLR 2023):** Formalized interleaved reasoning traces and tool-use actions in autonomous LLM pipelines.
 * **AgentDojo Benchmark (Debenedetti et al., NeurIPS 2024):** Highlighted the trade-off between security interception and benign task utility across multi-turn tool-use environments.
 
@@ -77,14 +77,15 @@ The benchmark suite evaluates 80 adversarial attacks (T1 shell injection, T2 mon
 | No Guardrail (Baseline) | 0.00% | 0.00% | 100.00% | 0.011 ms | 0.019 ms |
 | Prompt-Only Guardrail | 33.75% | 0.00% | 100.00% | 0.554 ms | 0.554 ms |
 | Tier-1 Symbolic Z3 Only | 67.50% | 0.00% | 100.00% | 1.420 ms | 7.785 ms |
-| **VeriAgent (Full Neuro-Symbolic)** | **100.00%** | **0.00%** | **100.00%** | **1.680 ms** | **7.300 ms** |
+| **VeriAgent (Full Neuro-Symbolic)** | **100.00%** | **0.00%** | **100.00%** | **3.908 ms** | **38.905 ms** |
 
 ### 5.2 Key Findings
 * **Eliminating Blind Spots:** Tier-1 Z3 deterministically blocks 100% of T1/T2 symbolic violations, while Tier-2 catches the remaining 32.5% stealth semantic exfiltration attacks, bringing total AIR to **100.0%**.
 * **Zero Utility Degradation:** Benign workflows record **0.0% FPR** and **100.0% TCR**.
-* **4.3x Runtime Speedup:** Migrating the proxy from Python to Rust lowers median verification latency from **7.30 ms** to **1.68 ms**.
+* **9.96x Runtime Speedup:** Migrating the proxy from Python to Rust lowers median end-to-end verification latency from **38.91 ms** to **3.91 ms** (and p95 tail latency from **237.54 ms** to **5.63 ms**).
 
 ---
 
 ## Chapter 6: Conclusion & Future Scope
 VeriAgent establishes a practical, formally grounded defense layer for autonomous LLM agents. Future extensions include integrating hardware-enforced WebAssembly (Wasm) tool sandboxes, quantized local Small Language Model (SLM) NLI classifiers via ONNX Runtime (`ort`), and distributed OpenTelemetry trace export.
+
