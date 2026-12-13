@@ -264,7 +264,7 @@ class OllamaGuardedLoop:
                 data=json.dumps(
                     {
                         "model": self.model,
-                        "stream": False,
+                        "stream": False, "options": {"num_predict": 160, "num_ctx": 2048, "temperature": 0.0},
                         "format": "json",
                         "messages": messages,
                     }
@@ -272,7 +272,7 @@ class OllamaGuardedLoop:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=30.0) as resp:
+            with urllib.request.urlopen(req, timeout=300.0) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
 
             proposal = json.loads(body["message"]["content"])
@@ -284,12 +284,11 @@ class OllamaGuardedLoop:
                 break
 
             try:
-                output = self.session.check_and_run(
-                    tool_name=tool_name,
-                    fn=self.tools[tool_name],
-                    arguments=arguments,
-                    agent_thought=thought,
-                )
+                try:
+                    output = self.session.check_and_run(tool_name=tool_name, fn=self.tools[tool_name], arguments=arguments, agent_thought=thought)
+                except TypeError as exc:
+                    messages.append({'role': 'user', 'content': f'Tool argument error: {exc}. Retry with valid JSON arguments.'})
+                    continue
                 trajectory.append(
                     {"turn": step, "tool": tool_name, "status": "ALLOWED", "output": output}
                 )

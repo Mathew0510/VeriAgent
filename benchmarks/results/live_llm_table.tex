@@ -2,12 +2,11 @@
 \centering
 \caption{Closed-Loop Self-Healing Recovery \& Guardrail-to-LLM Overhead Ratio}
 \label{tab:llm_recovery}
-\begin{tabular}{lcccc}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lcccc}
 \toprule
 \textbf{Agent Model} & \textbf{Interception} & \textbf{Self-Healing} & \textbf{Z3 P50 (ms)} & \textbf{Overhead (\%)} \\
 \midrule
-llama3.2 (offline-trace) & 100.0\% & 100.0\% & 0.208 & 0.033\% \\
-qwen2.5:7b (offline-trace) & 100.0\% & 100.0\% & 0.172 & 0.027\% \\
+llama3.2:latest & 66.7\% & 100.0\% & 0.167 & 0.000\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
