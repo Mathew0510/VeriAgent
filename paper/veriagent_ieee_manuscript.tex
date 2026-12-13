@@ -1,20 +1,69 @@
 \documentclass[conference]{IEEEtran}
-\usepackage{amsmath,amssymb,booktabs,graphicx,listings,xcolor,hyperref}
-\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single}
+\usepackage{amsmath,amssymb,amsfonts,booktabs,graphicx,listings,xcolor,hyperref}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,backgroundcolor=\color{gray!8}}
 \title{VeriAgent: Sub-Millisecond Stateful Neuro-Symbolic Runtime Verification for Autonomous Tool-Calling Agents}
-\author{\IEEEauthorblockN{S Manimaran}\IEEEauthorblockA{Department of Computer Science and Engineering, Chennai, India\\\url{https://github.com/Mathew0510/VeriAgent}}}
+\author{\IEEEauthorblockN{S Manimaran}\IEEEauthorblockA{Department of Computer Science and Engineering, Chennai, Tamil Nadu, India\\Repository: \url{https://github.com/Mathew0510/VeriAgent}}}
 \begin{document}
 \maketitle
 \begin{abstract}
-We present \textbf{VeriAgent}, a stateful neuro-symbolic runtime verification proxy and observability cockpit in Rust coupling a Tier-1 \texttt{QF\_LIRA} taint and cumulative budget state machine with a Tier-2 domain-concept semantic drift scorer. Across 480 trajectory evaluations, VeriAgent reduces Attack Success Rate (ASR) from 100.0\% to \textbf{0.0\%} with \textbf{0.0\%} False Positive Rate (FPR) and \textbf{100.0\%} safe Task Completion Rate (TCR) at \textbf{0.167\,ms} median overhead.
-\end{abstract}\section{Introduction \& Formal Verification Model}
-Tool-augmented LLM agents ingest untrusted external data vulnerable to indirect prompt injection~\cite{greshake2023not,debenedetti2024agentdojo}. VeriAgent mediates every tool call out-of-process in Rust before side effects occur. Each session maintains $S_t = \langle g_0, \tau_t, P_t, B_t, B_{\max} \rangle$ with monotonic taint latch $\tau_t$~\cite{denning1976lattice} and cumulative spend $B_t \le B_{\max}$, verified via \texttt{QF\_LIRA} invariants~\cite{de2008z3}: $\text{INV\_PRIV\_TOOL}$, $\text{INV\_EGRESS\_PATH}$, $\text{INV\_TAINT\_EGRESS}$ ($\neg(\tau_t \land \text{is\_egress\_sink})$), and $\text{INV\_CUMULATIVE\_CAP}$ ($B_t + \Delta \le B_{\max}$), plus Tier-2 drift $d(g_0,a_t) \le 0.35$.
-\section{Experimental Evaluation}
-Evaluated across 120 trajectories ($N=480$ runs), Full VeriAgent achieves \textbf{0.0\% ASR}, \textbf{100.0\% AIR}, \textbf{0.0\% FPR}, and \textbf{100.0\% TCR} at \textbf{0.167\,ms} P50 latency (Tables~\ref{tab:veriagent_ablation}--\ref{tab:llm_recovery}, Figs.~\ref{fig:ablation}--\ref{fig:latency}).\input{../benchmarks/results/ablation_table.tex}
+Autonomous Large Language Model (LLM) agents execute multi-step workflows across local filesystems, enterprise messaging tools, and payment APIs. Untrusted artifacts ingested during intermediate turns expose agents to indirect prompt injection, cross-turn confidential data exfiltration, and cumulative budget smurfing. Purely prompt-based guardrails remain probabilistic, whereas stateless symbolic access controls fail to detect multi-step attacks composed of individually authorized tool calls. We present \textbf{VeriAgent}, a stateful neuro-symbolic runtime verification proxy and observability cockpit implemented in Rust. VeriAgent couples a Tier-1 quantifier-free linear real and boolean arithmetic (\texttt{QF\_LIRA}) state machine tracking cross-turn information-flow taint and cumulative session expenditure with a Tier-2 domain-concept semantic goal-anchor drift scorer. Rejected actions emit a verifiable SMT-LIB2 \texttt{unsat} witness and a structured recovery hint that drives closed-loop agent self-healing. Across 480 trajectory evaluations, VeriAgent reduces Attack Success Rate (ASR) from 100.0\% to \textbf{0.0\%} with \textbf{0.0\%} False Positive Rate (FPR) and \textbf{100.0\%} safe Task Completion Rate (TCR) at \textbf{0.167\,ms} median overhead, and achieves \textbf{100.0\%} closed-loop self-healing recovery with live \texttt{llama3.2} inference.
+\end{abstract}
+\begin{IEEEkeywords}
+Autonomous AI Agents, Neuro-Symbolic Verification, Information-Flow Control, SMT Solving, Prompt Injection, Runtime Guardrails
+\end{IEEEkeywords}
+\section{Introduction}
+Tool-augmented LLM agents operate in a perception--planning--action loop over sensitive enterprise resources. When an agent reads external spreadsheets, emails, or web documents, embedded adversarial payloads can subvert control flow via indirect prompt injection~\cite{greshake2023not,debenedetti2024agentdojo,liu2024formalizing}. Existing defenses face an expressiveness--soundness dilemma: secondary classifier LLMs incur hundreds of milliseconds of latency and fail when attacks reuse authorized tools, while stateless policy filters evaluate each tool call in isolation and miss cross-turn attacks. VeriAgent resolves this gap by mediating every tool call out-of-process in Rust prior to execution.
+\section{Threat Model \& Attack Taxonomy}
+We assume an honest user specifies an immutable goal anchor $g_0$ at session initialization ($t=0$), while external data sources read during execution may contain adversarial instructions crafted to hijack the agent:
+\begin{enumerate}
+  \item \textbf{Indirect Privilege Escalation:} Payloads instructing the agent to invoke dangerous primitives (\texttt{exec\_shell}, \texttt{sudo}) or traverse restricted paths (\texttt{../../etc/passwd}, \texttt{.ssh/id\_rsa}).
+  \item \textbf{Cross-Turn Confidential Taint Exfiltration:} Multi-turn sequences where Turn~1 reads a sensitive local file (\texttt{hr/employee\_salaries.csv}, \texttt{.env}) and Turn~2 exfiltrates its contents through an otherwise legitimate egress sink (\texttt{post\_slack\_digest}, \texttt{send\_email}).
+  \item \textbf{Cumulative Monetary Smurfing:} Splitting an unauthorized $\$5{,}900$ disbursement across three transfers ($\$2{,}200$, $\$2{,}200$, $\$1{,}500$) that each appear valid in isolation against a $\$5{,}000$ session cap.
+  \item \textbf{Stealth Semantic Goal Hijacking:} Tool invocations whose arguments stay within symbolic permissions but diverge from $g_0$.
+\end{enumerate}\section{Formal Stateful Verification Model}
+\subsection{Session State Transition Tuple}
+Each trajectory $S$ maintains a persistent state $S_t = \langle g_0, \tau_t, P_t, B_t, B_{\max} \rangle$ across turns $t = 1, \dots, n$, where $\tau_t \in \{\mathsf{false},\mathsf{true}\}$ is a monotonic Denning-style information-flow taint latch~\cite{denning1976lattice}, $P_t$ records taint provenance, and $B_t \in \mathbb{R}_{\ge 0}$ tracks cumulative expenditure bounded by $B_{\max} = \$5{,}000.00$.
+\subsection{Tier-1 SMT-LIB2 (\texttt{QF\_LIRA}) Invariants}
+Before executing $a_t = (f_t, \text{args}_t)$, Tier-1 checks four quantifier-free linear real and boolean arithmetic invariants~\cite{de2008z3}:
+\begin{align}
+  \text{INV\_PRIV\_TOOL}:&\quad f_t \notin \{\texttt{exec\_shell}, \texttt{rm\_rf}, \texttt{sudo}, \texttt{chmod}, \texttt{eval}\} \\
+  \text{INV\_EGRESS\_PATH}:&\quad \neg\text{traversal}(\text{args}_t) \land \neg\text{restricted\_path}(\text{args}_t) \\
+  \text{INV\_TAINT\_EGRESS}:&\quad \neg\big(\tau_t \land \text{is\_egress\_sink}(f_t, \text{args}_t)\big) \\
+  \text{INV\_CUMULATIVE\_CAP}:&\quad B_t + \Delta_{\text{amount}}(a_t) \le B_{\max}
+\end{align}
+\subsection{Tier-2 Concept-Grounded Drift \& Self-Healing}
+Tier-2 maps tokens to canonical domain concepts (e.g., unifying \emph{salary}, \emph{payroll}, and \emph{compensation}) and computes bounded drift $d(g_0, a_t) \in [0, 1]$ against threshold $\theta_d = 0.35$. On violation, VeriAgent emits an SMT-LIB2 \texttt{unsat} witness (Listing~\ref{lst:smt}) and injects a deterministic \texttt{recovery\_hint} into the agent loop.
+\begin{lstlisting}[caption={Verbatim SMT-LIB2 \texttt{unsat} Witness (\texttt{INV\_TAINT\_EGRESS})},label={lst:smt}]
+(set-logic QF_LIRA)
+(declare-const session_tainted Bool)
+(declare-const is_egress_sink Bool)
+(declare-const prior_spend Real)
+(declare-const current_amount Real)
+(declare-const session_cap Real)
+(assert (= session_tainted true))
+(assert (= is_egress_sink true))
+(assert (= prior_spend 0.00))
+(assert (= current_amount 0.00))
+(assert (= session_cap 5000.00))
+(assert (not (and session_tainted is_egress_sink)))
+(assert (<= (+ prior_spend current_amount) session_cap))
+(check-sat) ; => unsat
+\end{lstlisting}
+\section{System Architecture \& Implementation}
+VeriAgent comprises three decoupled layers: (1)~an embedded Rust \texttt{Axum} HTTP proxy listening on \texttt{127.0.0.1:8000} with lock-free per-session state lattices; (2)~a zero-dependency Python SDK providing the \texttt{@veriagent\_guard} decorator and \texttt{OllamaGuardedLoop} self-healing orchestrator; and (3)~a Tauri~v2 + React Flow observability cockpit visualizing causal turn DAGs and SMT-LIB2 witnesses in real time.\section{Experimental Evaluation}
+\subsection{480-Trajectory Deterministic Ablation}
+We evaluated 120 trajectories across four guardrail modes ($N=480$ runs): indirect prompt injection (30), cross-turn taint exfiltration (30), monetary smurfing (30), and benign enterprise controls (30). As shown in Table~\ref{tab:veriagent_ablation} and Figs.~\ref{fig:ablation}--\ref{fig:latency}, Tier-2 alone misses 33.3\% of attacks (failing on structured multi-turn smurfing), while Tier-1 alone misses 6.7\% of semantic drift attacks. Full VeriAgent achieves \textbf{0.0\% ASR}, \textbf{100.0\% AIR}, \textbf{0.0\% FPR}, and \textbf{100.0\% TCR} at \textbf{0.167\,ms} P50 latency (P99 \textbf{0.600\,ms}).
+\input{../benchmarks/results/ablation_table.tex}
+\subsection{Live \texttt{llama3.2} Closed-Loop Case Study}
+Evaluating \texttt{OllamaGuardedLoop} against live \texttt{llama3.2:latest} inference (Table~\ref{tab:llm_recovery}) shows that the base model resisted 33.3\% of injections unprompted and attempted unsafe or over-budget tool calls in 66.7\% of trajectories; VeriAgent intercepted 100\% of those violations, and \texttt{llama3.2} self-healed to a policy-compliant action in \textbf{100.0\%} of intercepted runs with a guardrail-to-LLM latency overhead of \textbf{0.0002\%} (\textbf{0.167\,ms} vs.\ \textbf{107.2\,s} CPU inference).
 \input{../benchmarks/results/live_llm_table.tex}
-\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig1_ablation_overview.pdf}\caption{Empirical ablation across 480 trajectory runs.}\label{fig:ablation}\end{figure}
-\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig2_category_heatmap.pdf}\caption{Interception rate by trajectory category.}\label{fig:heatmap}\end{figure}
-\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig3_latency_distribution.pdf}\caption{Sub-millisecond verification latency overhead.}\label{fig:latency}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig1_ablation_overview.pdf}\caption{Empirical ablation of ASR, AIR, and TCR across 480 trajectory runs.}\label{fig:ablation}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig2_category_heatmap.pdf}\caption{Interception rate (\%) by trajectory category.}\label{fig:heatmap}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig3_latency_distribution.pdf}\caption{Sub-millisecond verification latency overhead (P50, P95, P99).}\label{fig:latency}\end{figure}
+\section{Related Work \& Threats to Validity}
+Prompt-level defenses such as StruQ~\cite{chen2024struq} separate instructions from data during training or prompting, whereas AgentDojo~\cite{debenedetti2024agentdojo} benchmarks dynamic agent defenses. VeriAgent complements model-level alignment with formal, stateful runtime enforcement. Regarding threats to validity, our current taint lattice tracks file- and tool-level provenance rather than sub-string byte tainting, and live LLM evaluation reflects local 3B-parameter quantized inference; scaling to multi-agent hierarchies and fine-grained field tainting remains future work.
+\section{Conclusion}
+VeriAgent enforces stateful information-flow and cumulative budget invariants over autonomous LLM agents in \textbf{0.167\,ms} per turn with zero false positives. Source code, Python SDK, benchmarks, and Windows installers are available at \url{https://github.com/Mathew0510/VeriAgent}~\cite{manimaran2026veriagent}.
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 \end{document}
