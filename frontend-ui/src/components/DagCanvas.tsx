@@ -4,7 +4,6 @@ import {
   ReactFlowProvider,
   Background,
   Controls,
-  MiniMap,
   useReactFlow,
   type Node,
   type Edge,
@@ -93,7 +92,7 @@ const InnerCanvas: React.FC<Props> = ({ data, selectedNodeId, onSelectNode }) =>
       >
         <Background color="#1e293b" gap={20} />
         <Controls />
-        <MiniMap className="!bg-slate-950 !border-slate-800 hidden sm:block" nodeColor="#38bdf8" />
+        
       </ReactFlow>
     </div>
   );
