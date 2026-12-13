@@ -1,4 +1,6 @@
-﻿# VeriAgent v2.0 — Neuro-Symbolic Runtime Guardrail for Autonomous AI Agents
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25152651.svg)](https://doi.org/10.5281/zenodo.25152651)
+
+# VeriAgent v2.0 — Neuro-Symbolic Runtime Guardrail for Autonomous AI Agents
 
 **VeriAgent** is a sub-millisecond, stateful neuro-symbolic runtime verification proxy and desktop observability cockpit for tool-calling LLM agents.
 
