@@ -1,3 +1,4 @@
+import { EnterpriseV3Suite } from "./EnterpriseV3Suite";
 import "./veriagent-theme.css";
 import { ThemeController } from "./ThemeController";
 import React from 'react';
@@ -7,6 +8,6 @@ import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <><ThemeController /><App /></>
+    <><ThemeController /><EnterpriseV3Suite /><App /></>
   </React.StrictMode>
 );

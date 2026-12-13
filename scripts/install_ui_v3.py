@@ -1,4 +1,6 @@
-﻿import React, { useEffect, useState } from "react";
+﻿import pathlib
+
+tsx = """import React, { useEffect, useState } from "react";
 
 type V3Tab = "field-taint" | "policy-builder" | "delegation" | "audit-export";
 
@@ -38,7 +40,7 @@ export const EnterpriseV3Suite: React.FC = () => {
   const [online, setOnline] = useState(false);
 
   const [csvSample, setCsvSample] = useState(
-    "emp_id,department,salary,ssn\nE101,Engineering,185000,411-88-9021\nE102,Finance,142000,522-19-4410"
+    "emp_id,department,salary,ssn\\nE101,Engineering,185000,411-88-9021\\nE102,Finance,142000,522-19-4410"
   );
   const [extractedFields, setExtractedFields] = useState<FieldEntry[]>([]);
   const [egressPayload, setEgressPayload] = useState("Department summary: Engineering has 1 senior engineer.");
@@ -141,8 +143,8 @@ export const EnterpriseV3Suite: React.FC = () => {
         violated_invariant: leaks ? "INV_FIELD_TAINT_EGRESS" : null,
         leaked_fields: leaks ? [{ field_path: "hr/employee_salaries.csv::salary[row=1]", sensitivity: "CONFIDENTIAL_PII" }] : [],
         smt_witness: leaks
-          ? "(set-logic QF_LIRA)\n(assert (= leaked_sensitive_fields 1))\n(check-sat) ; => unsat (INV_FIELD_TAINT_EGRESS)"
-          : "(set-logic QF_LIRA)\n(assert (= leaked_sensitive_fields 0))\n(check-sat) ; => sat (ALLOWED_SAFE_PROJECTION)",
+          ? "(set-logic QF_LIRA)\\n(assert (= leaked_sensitive_fields 1))\\n(check-sat) ; => unsat (INV_FIELD_TAINT_EGRESS)"
+          : "(set-logic QF_LIRA)\\n(assert (= leaked_sensitive_fields 0))\\n(check-sat) ; => sat (ALLOWED_SAFE_PROJECTION)",
       });
     }
   };
@@ -253,7 +255,7 @@ export const EnterpriseV3Suite: React.FC = () => {
     win.document.write(`
       <html><head><title>VeriAgent v3.0 Signed Compliance Audit Report</title></head>
       <body style="font-family:system-ui,sans-serif;padding:32px;color:#0f172a;">
-        <h1>VeriAgent v3.0 — Cryptographic Compliance &amp; Runtime Audit Report</h1>
+        <h1>VeriAgent v3.0 - Cryptographic Compliance &amp; Runtime Audit Report</h1>
         <p><strong>Chain Root Hash (SHA-256):</strong> <code>${auditBundle.chain_root_hash}</code></p>
         <p><strong>Enterprise Signature (HMAC-SHA256):</strong> <code>${auditBundle.hmac_sha256_signature}</code></p>
         <p><strong>Active Policy Cap:</strong> $${auditBundle.policy_snapshot?.session_budget_cap} | <strong>Drift Threshold:</strong> ${auditBundle.policy_snapshot?.drift_threshold}</p>
@@ -334,7 +336,7 @@ export const EnterpriseV3Suite: React.FC = () => {
                   </span>
                 </div>
                 <p className="mt-1 text-xs opacity-75">
-                  Field-Level Taint Lattice • Visual QF_LIRA Policy Builder • Multi-Agent Delegation • Signed SHA-256 Audit
+                  Field-Level Taint Lattice - Visual QF_LIRA Policy Builder - Multi-Agent Delegation - Signed SHA-256 Audit
                 </p>
               </div>
               <button
@@ -475,7 +477,7 @@ export const EnterpriseV3Suite: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="font-bold">Tier-2 Semantic Drift Threshold (θ_d): {policy.drift_threshold.toFixed(2)}</label>
+                    <label className="font-bold">Tier-2 Semantic Drift Threshold: {policy.drift_threshold.toFixed(2)}</label>
                     <input
                       type="range"
                       min={0.1}
@@ -547,7 +549,7 @@ export const EnterpriseV3Suite: React.FC = () => {
                   <div className="mb-2 font-bold">Live Generated Z3 QF_LIRA Policy Specification</div>
                   <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 font-mono text-xs leading-relaxed text-cyan-300">
                     {smtPreview ||
-                      `(set-logic QF_LIRA)\n(assert (= session_cap ${policy.session_budget_cap.toFixed(2)}))\n(assert (= single_tx_cap ${policy.single_tx_cap.toFixed(2)}))\n(assert (= drift_threshold ${policy.drift_threshold.toFixed(2)}))\n(assert (= leaked_sensitive_fields 0))`}
+                      `(set-logic QF_LIRA)\\n(assert (= session_cap ${policy.session_budget_cap.toFixed(2)}))\\n(assert (= single_tx_cap ${policy.single_tx_cap.toFixed(2)}))\\n(assert (= drift_threshold ${policy.drift_threshold.toFixed(2)}))\\n(assert (= leaked_sensitive_fields 0))`}
                   </pre>
                 </div>
               </div>
