@@ -1,0 +1,8 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces VeriAgent v2.0 Empirical Ablation Across 120 Multi-Turn \& Single-Turn Trajectories ($N=480$ Runs)}}{10}{table.5.1}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Closed-Loop Self-Healing Recovery \& Guardrail-to-LLM Overhead Ratio}}{10}{table.5.2}%
+\addvspace {10\p@ }

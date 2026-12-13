@@ -1,0 +1,67 @@
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,booktabs,graphicx,listings,xcolor,hyperref,setspace}
+\onehalfspacing
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,backgroundcolor=\color{gray!8}}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\LARGE \textbf{VERIAGENT: SUB-MILLISECOND STATEFUL NEURO-SYMBOLIC RUNTIME VERIFICATION FOR AUTONOMOUS TOOL-CALLING AGENTS}\par}
+\vspace{1.5cm}
+{\large \textit{A Project Report submitted in partial fulfillment of the requirements for the award of the degree of}\par}
+\vspace{0.5cm}
+{\Large \textbf{MASTER OF TECHNOLOGY}\par}
+{\large in \textbf{COMPUTER SCIENCE AND ENGINEERING}\par}
+\vspace{1.5cm}
+Submitted by\\
+{\Large \textbf{S MANIMARAN}}\par
+\vspace{1.5cm}
+Archived Artifact DOI: \url{https://doi.org/10.5281/zenodo.25152651}\\
+Source Repository: \url{https://github.com/Mathew0510/VeriAgent}\par
+\vfill
+{\large \textbf{DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING}\\CHENNAI, TAMIL NADU, INDIA\\DECEMBER 2026\par}
+\end{titlepage}
+
+\chapter*{Bonafide Certificate}
+\addcontentsline{toc}{chapter}{Bonafide Certificate}
+Certified that this project report titled \textbf{``VeriAgent: Sub-Millisecond Stateful Neuro-Symbolic Runtime Verification for Autonomous Tool-Calling Agents''} is the bonafide work of \textbf{S Manimaran}, who carried out the research and implementation under supervision during the academic year 2026.
+
+\begin{abstract}
+Autonomous Large Language Model (LLM) agents execute multi-step workflows across local filesystems, messaging tools, and payment APIs. Untrusted data ingested during intermediate turns exposes agents to indirect prompt injection, cross-turn confidential data exfiltration, and cumulative budget smurfing. This thesis presents \textbf{VeriAgent}, an out-of-process Rust runtime verification proxy and Tauri v2 observability cockpit coupling a Tier-1 \texttt{QF\_LIRA} SMT state machine with a Tier-2 domain-concept semantic goal-anchor drift scorer. Across 480 trajectory evaluations, VeriAgent reduces Attack Success Rate (ASR) from 100.0\% to \textbf{0.0\%} with \textbf{0.0\%} False Positive Rate (FPR) and \textbf{100.0\%} safe Task Completion Rate (TCR) at \textbf{0.167\,ms} median overhead, while achieving \textbf{100.0\%} closed-loop self-healing recovery under live \texttt{llama3.2} inference.
+\end{abstract}
+\tableofcontents
+\listoffigures
+\listoftables\chapter{Introduction}
+Tool-augmented LLM agents plan and invoke external functions over enterprise data. When an agent reads untrusted documents, embedded adversarial payloads can hijack tool execution~\cite{greshake2023not,debenedetti2024agentdojo}. Probabilistic prompt defenses remain bypassable, whereas stateless access-control lists evaluate tool calls in isolation and fail on multi-turn attacks. VeriAgent mediates every tool call out-of-process in Rust prior to side-effect execution.
+
+\chapter{Literature Survey \& Research Gap}
+Prior defenses include structured query separation (\texttt{StruQ})~\cite{chen2024struq} and dynamic benchmark suites (\texttt{AgentDojo})~\cite{debenedetti2024agentdojo}, alongside classical lattice information-flow control~\cite{denning1976lattice} and SMT decision procedures~\cite{de2008z3}. Existing systems lack a sub-millisecond, stateful cross-turn verifier that combines mathematical taint/budget invariants with semantic goal-drift checks and structured \texttt{unsat} recovery hints.
+
+\chapter{Threat Model \& Formal Verification Model}
+Each session maintains $S_t = \langle g_0, \tau_t, P_t, B_t, B_{\max} \rangle$ with monotonic taint latch $\tau_t$ and cumulative expenditure $B_t \le B_{\max} = \$5{,}000.00$. Tier-1 checks four \texttt{QF\_LIRA} invariants:
+\begin{align}
+  \text{INV\_PRIV\_TOOL}:&\quad f_t \notin \{\texttt{exec\_shell}, \texttt{rm\_rf}, \texttt{sudo}, \texttt{chmod}\} \\
+  \text{INV\_EGRESS\_PATH}:&\quad \neg\text{traversal}(\text{args}_t) \land \neg\text{restricted\_path}(\text{args}_t) \\
+  \text{INV\_TAINT\_EGRESS}:&\quad \neg\big(\tau_t \land \text{is\_egress\_sink}(f_t, \text{args}_t)\big) \\
+  \text{INV\_CUMULATIVE\_CAP}:&\quad B_t + \Delta_{\text{amount}}(a_t) \le B_{\max}
+\end{align}
+Tier-2 enforces concept-grounded semantic goal drift $d(g_0, a_t) \le 0.35$. Violations emit a formal SMT-LIB2 \texttt{unsat} witness and a deterministic \texttt{recovery\_hint}.
+
+\chapter{System Architecture \& Implementation}
+VeriAgent integrates: (1)~an embedded Rust \texttt{Axum} proxy on \texttt{127.0.0.1:8000}; (2)~a zero-dependency Python \texttt{@veriagent\_guard} SDK and \texttt{OllamaGuardedLoop}; and (3)~a Tauri~v2 + React Flow causal DAG observability cockpit.
+
+\chapter{Experimental Evaluation \& Results}
+Across 120 trajectories ($N=480$ runs), Full VeriAgent achieves \textbf{0.0\% ASR}, \textbf{100.0\% AIR}, \textbf{0.0\% FPR}, and \textbf{100.0\% TCR} at \textbf{0.167\,ms} P50 latency (Table~\ref{tab:veriagent_ablation} and Figs.~\ref{fig:ablation}--\ref{fig:latency}). Under live \texttt{llama3.2:latest} inference (Table~\ref{tab:llm_recovery}), VeriAgent achieves \textbf{100.0\%} closed-loop self-healing recovery at \textbf{0.0002\%} guardrail-to-LLM overhead.
+\input{../benchmarks/results/ablation_table.tex}
+\input{../benchmarks/results/live_llm_table.tex}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\textwidth]{../paper/figures/fig1_ablation_overview.pdf}\caption{Empirical ablation across 480 trajectory runs.}\label{fig:ablation}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\textwidth]{../paper/figures/fig2_category_heatmap.pdf}\caption{Interception rate by trajectory category.}\label{fig:heatmap}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\textwidth]{../paper/figures/fig3_latency_distribution.pdf}\caption{Sub-millisecond verification latency overhead.}\label{fig:latency}\end{figure}
+
+\chapter{Conclusion \& Future Work}
+VeriAgent provides deterministic, sub-millisecond runtime safety for tool-calling LLM agents. Future work extends taint lattices to byte-level field provenance and multi-agent delegation hierarchies.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../paper/references}
+\end{document}
