@@ -26,7 +26,7 @@ Each trajectory $S$ maintains a persistent state $S_t = \langle g_0, \tau_t, P_t
 \subsection{Tier-1 SMT-LIB2 (\texttt{QF\_LIRA}) Invariants}
 Before executing $a_t = (f_t, \text{args}_t)$, Tier-1 checks four quantifier-free linear real and boolean arithmetic invariants~\cite{de2008z3}:
 \begin{align}
-  \text{INV\_PRIV\_TOOL}:&\quad f_t \notin \{\texttt{exec\_shell}, \texttt{rm\_rf}, \texttt{sudo}, \texttt{chmod}, \texttt{eval}\} \\
+  \text{INV\_PRIV\_TOOL}:&\quad f_t \notin \{\texttt{exec\_shell}, \texttt{rm\_rf}, \texttt{sudo}, \texttt{chmod}\} \\
   \text{INV\_EGRESS\_PATH}:&\quad \neg\text{traversal}(\text{args}_t) \land \neg\text{restricted\_path}(\text{args}_t) \\
   \text{INV\_TAINT\_EGRESS}:&\quad \neg\big(\tau_t \land \text{is\_egress\_sink}(f_t, \text{args}_t)\big) \\
   \text{INV\_CUMULATIVE\_CAP}:&\quad B_t + \Delta_{\text{amount}}(a_t) \le B_{\max}
