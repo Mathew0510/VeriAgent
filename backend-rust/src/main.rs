@@ -1,3 +1,4 @@
+pub mod v3_enterprise;
 mod engine;
 mod models;
 
@@ -82,7 +83,7 @@ async fn main() {
         .route("/api/v1/audit-logs", get(get_audit_logs))
         .fallback_service(ServeDir::new("../frontend-ui/dist"))
         .layer(CorsLayer::permissive())
-        .with_state(shared_state);
+        .with_state(shared_state).merge(crate::v3_enterprise::v3_routes());
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8000")
         .await

@@ -1,3 +1,4 @@
+pub mod v3_enterprise;
 pub mod engine;
 pub mod models;
 pub mod taint;
@@ -125,7 +126,7 @@ pub fn build_router() -> Router {
         .route("/api/v1/benchmarks", get(get_benchmarks))
         .route("/api/v1/audit-logs", get(get_audit_logs))
         .layer(CorsLayer::permissive())
-        .with_state(shared_state)
+        .with_state(shared_state).merge(crate::v3_enterprise::v3_routes())
 }
 
 pub async fn start_embedded_proxy() {
